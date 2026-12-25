@@ -37,7 +37,7 @@ dependencies = [
 
 [[package]]
 name = "edit"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "image-webp",
  "pixels",
@@ -116,7 +116,7 @@ dependencies = [
 
 [[package]]
 name = "ocr"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "pixels",
  "windows",
@@ -125,7 +125,7 @@ dependencies = [
 
 [[package]]
 name = "pixels"
-version = "0.1.0"
+version = "1.0.0"
 
 [[package]]
 name = "proc-macro2"
@@ -188,7 +188,7 @@ dependencies = [
 
 [[package]]
 name = "shell"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "pixels",
  "windows",
@@ -203,7 +203,7 @@ checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 
 [[package]]
 name = "snapview"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "edit",
  "fast_image_resize",

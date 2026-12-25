@@ -18,19 +18,26 @@ There is no photo library, OneDrive or AI editing.
 
 ![Text found in a picture, with two lines selected](docs/screenshots/text-scan.png)
 
-## Build and install
+## Install
 
-You need Windows 11 and a current stable Rust with the MSVC toolchain.
+You need Windows 11 on a 64-bit PC.
+
+1. Download `SnapView-<version>-Setup.exe` from the [latest release](https://github.com/blazarow09/snapview/releases/latest) and run it. It installs for your user account only and does not need administrator rights.
+2. The installer is not signed, so Windows may show "Windows protected your PC". Click "More info", then "Run anyway".
+3. Leave "Open all pictures with SnapView instead of Photos" ticked to replace Photos.
+
+Windows lets only you change the default app of a file type that already has one. The installer takes the types that have none, then opens Windows Settings at SnapView for the rest. Click a type such as `.jpg`, choose SnapView and click "Set default". You can come back to this list with "Set as default viewer" in the "..." menu.
+
+Uninstall it in Settings > Apps > Installed apps.
+
+## Build
+
+You need a current stable Rust with the MSVC toolchain, and [Inno Setup 6](https://jrsoftware.org/isinfo.php) for the installer.
 
 ```powershell
-cargo build --release
-$folder = "$env:LOCALAPPDATA\Programs\SnapView"
-New-Item -ItemType Directory -Force $folder
-Copy-Item target\release\snapview.exe $folder
-& "$folder\snapview.exe" --register
+cargo build --release      # target\release\snapview.exe
+.\installer\build.ps1      # target\installer\SnapView-<version>-Setup.exe
 ```
-
-`--register` adds SnapView to "Open with" for the current user. Windows does not let a program make itself the default, so choose "Set as default viewer" in the "..." menu to finish. `--unregister` removes the entries again.
 
 ## Shortcuts
 
@@ -58,6 +65,7 @@ Copy-Item target\release\snapview.exe $folder
 | `crates/edit` | Edits, and saving with the metadata kept |
 | `crates/shell` | Clipboard, printing, sharing, dialogs, registration |
 | `crates/pixels` | The picture buffer the other crates share |
+| `installer` | The setup program |
 | `bench` | Measures the time from launch to pixels on screen |
 
 `cargo test --release` runs the tests. [PRODUCT.md](PRODUCT.md) says what the app is for and [DESIGN.md](DESIGN.md) has the interface rules.

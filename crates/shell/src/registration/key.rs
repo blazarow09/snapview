@@ -2,9 +2,9 @@
 
 use windows::Win32::Foundation::ERROR_FILE_NOT_FOUND;
 use windows::Win32::System::Registry::{
-    HKEY, HKEY_CURRENT_USER, KEY_READ, KEY_WRITE, REG_OPTION_NON_VOLATILE, REG_SZ, RRF_RT_REG_SZ,
-    RegCloseKey, RegCreateKeyExW, RegDeleteKeyW, RegDeleteTreeW, RegDeleteValueW, RegGetValueW,
-    RegOpenKeyExW, RegQueryInfoKeyW, RegSetValueExW,
+    HKEY, HKEY_CURRENT_USER, KEY_READ, KEY_WRITE, REG_OPTION_NON_VOLATILE, REG_SAM_FLAGS, REG_SZ,
+    RRF_RT_REG_SZ, RegCloseKey, RegCreateKeyExW, RegDeleteKeyW, RegDeleteTreeW, RegDeleteValueW,
+    RegGetValueW, RegOpenKeyExW, RegQueryInfoKeyW, RegSetValueExW,
 };
 use windows::core::{Error, HSTRING, Result};
 
@@ -33,13 +33,22 @@ impl Key {
 
     /// Opens a key under HKEY_CURRENT_USER, or returns `None` if there is none.
     pub fn open(path: &str) -> Result<Option<Self>> {
+        Self::open_with(path, KEY_READ | KEY_WRITE)
+    }
+
+    /// Like [`open`](Self::open), for keys that may not be changed.
+    pub fn open_to_read(path: &str) -> Result<Option<Self>> {
+        Self::open_with(path, KEY_READ)
+    }
+
+    fn open_with(path: &str, access: REG_SAM_FLAGS) -> Result<Option<Self>> {
         let mut key = HKEY::default();
         let opened = unsafe {
             RegOpenKeyExW(
                 HKEY_CURRENT_USER,
                 &HSTRING::from(path),
                 None,
-                KEY_READ | KEY_WRITE,
+                access,
                 &mut key,
             )
         };

@@ -434,7 +434,8 @@ fn the_controls_survive_a_failing_graphics_card() {
         let device = b.app.device.as_ref().unwrap().id;
         b.app.notifier.send(Event::UploadFailed { device });
         b.wait(|a| a.screen.is_none());
-        b.wait(|a| a.kit.is_some() && a.fonts.is_some());
+        // The kit is not kept if the new device is ready before it.
+        b.wait(|a| !a.awaits_kit && a.fonts.is_some());
         b.wait(|a| a.screen.is_some());
         let is_in_software = b.app.device.as_ref().unwrap().is_in_software();
         assert!(is_in_software || round <= background::MAX_FAILURES);
@@ -455,6 +456,8 @@ fn a_file_that_was_locked_for_a_moment_is_read_again() {
             .unwrap();
         b.app.open(b.path("1.jpg"));
         b.wait(|a| matches!(a.content, Content::Failed(..)) && a.folder.entries.len() == 2);
+        // The scan has it read once more, which has to fail as well.
+        b.settle();
         drop(lock);
         if by_scan {
             b.app.last_scan = Some(Instant::now() - Duration::from_secs(3));

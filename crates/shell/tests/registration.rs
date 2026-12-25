@@ -164,3 +164,64 @@ fn unregister_leaves_nothing_when_there_was_nothing() {
     assert!(!dump.contains(r"\."), "{dump}");
     assert!(!dump.contains("snapview.exe"), "{dump}");
 }
+
+#[test]
+fn makes_itself_the_default_only_where_the_user_has_not_chosen() {
+    const CHOICES: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts";
+    let key = ThrowawayKey::new("default");
+    let class = |extension: &str| key.value(&format!(r"Software\Classes\.{extension}"), "");
+    let set_class = |extension: &str, value: &str| {
+        let path = key.full(&format!(r"Software\Classes\.{extension}"));
+        assert!(key.reg(&["add", &path, "/ve", "/d", value, "/f"]).0);
+    };
+    key.set(
+        r"Software\RegisteredApplications",
+        "Other",
+        r"Software\Other\Capabilities",
+    );
+    // Chosen in the new place, which wins over the old one.
+    key.set(
+        &format!(r"{CHOICES}\.jpg\UserChoiceLatest\ProgId"),
+        "ProgId",
+        "Photos",
+    );
+    key.set(
+        &format!(r"{CHOICES}\.jpg\UserChoice"),
+        "ProgId",
+        "SnapView.jpeg",
+    );
+    // Chosen in the old place only.
+    key.set(&format!(r"{CHOICES}\.gif\UserChoice"), "ProgId", "Photos");
+    // SnapView already.
+    key.set(
+        &format!(r"{CHOICES}\.png\UserChoice"),
+        "ProgId",
+        "SnapView.png",
+    );
+    // No choice, but another application is there.
+    set_class("dng", "Other.raw");
+    set_class("nef", "Other.raw");
+    let before = key.dump();
+
+    let registration = Registration::under(&key.0);
+    assert_eq!(registration.make_default(Path::new(EXE)).unwrap(), 2);
+    // A second time must not forget what was there first.
+    assert_eq!(registration.make_default(Path::new(EXE)).unwrap(), 2);
+    for chosen in ["jpg", "gif", "png"] {
+        assert!(
+            !class(chosen).is_some_and(|class| class.starts_with("SnapView")),
+            "{chosen}"
+        );
+    }
+    assert_eq!(class("dng").as_deref(), Some("SnapView.raw"));
+    assert_eq!(class("jxl").as_deref(), Some("SnapView.jxl"));
+
+    registration.unregister().unwrap();
+    assert_eq!(key.dump(), before);
+
+    registration.make_default(Path::new(EXE)).unwrap();
+    set_class("nef", "Newer.raw");
+    registration.unregister().unwrap();
+    assert_eq!(class("nef").as_deref(), Some("Newer.raw"));
+    assert_eq!(class("dng").as_deref(), Some("Other.raw"));
+}
