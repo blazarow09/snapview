@@ -1,0 +1,29 @@
+[package]
+name = "ocr"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+pixels.workspace = true
+windows = { workspace = true, features = [
+    "Foundation",
+    "Globalization",
+    "Graphics_Imaging",
+    "Media_Ocr",
+    "Storage_Streams",
+    "System_UserProfile",
+    "Win32_Globalization",
+    "Win32_System_Com",
+    "Win32_System_WinRT",
+] }
+
+[dev-dependencies]
+windows-numerics.workspace = true
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct2D_Common",
+    "Win32_Graphics_DirectWrite",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Imaging",
+    "Win32_System_Com_StructuredStorage",
+] }
