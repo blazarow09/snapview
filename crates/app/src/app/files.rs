@@ -550,11 +550,11 @@ impl App {
 
     pub(super) fn set_default(&mut self) {
         self.ask(
-            |_| crate::make_default(),
-            |app, result| match app.complain_about(result) {
-                Some(0) => app.say("SnapView is the default for all pictures"),
-                Some(_) => app.say("Choose SnapView in the Settings window"),
-                None => {}
+            |_| crate::choose_default(),
+            |app, result| {
+                if app.complain_about(result).is_some() {
+                    app.say("Choose SnapView in the Settings window");
+                }
             },
         );
     }

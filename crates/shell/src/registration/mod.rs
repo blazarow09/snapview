@@ -1,8 +1,7 @@
 //! Registering SnapView for the current user as an application that opens pictures.
 //!
-//! This makes SnapView available in "Open with" and in Settings > Default apps. Once a file type has
-//! a default that the user or Windows chose, Windows lets only the user change it, in Settings.
-//! [`Registration::make_default`] takes the types without such a choice and leaves the others alone.
+//! This makes SnapView available in "Open with" and in Settings > Default apps. The default itself
+//! is the user's choice: Windows protects it, and nothing here touches it.
 
 mod key;
 
@@ -23,9 +22,6 @@ const APPLICATION: &str = r"Software\Classes\Applications\snapview.exe";
 const APPLICATION_DATA: &str = r"Software\SnapView";
 const CAPABILITIES: &str = r"Software\SnapView\Capabilities";
 const REGISTERED_APPLICATIONS: &str = r"Software\RegisteredApplications";
-/// What the types that [`Registration::make_default`] took opened with before, by extension.
-const PREVIOUS: &str = r"Software\SnapView\PreviousDefaults";
-const CHOICES: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts";
 
 /// The set of registry keys that make up the registration.
 pub struct Registration {
@@ -57,19 +53,7 @@ impl Registration {
         Ok(())
     }
 
-    /// Registers `exe` and makes it the default for every type that has no protected choice.
-    /// Returns how many types the user still has to change in Settings.
-    pub fn make_default(&self, exe: &Path) -> Result<usize, String> {
-        self.register(exe)?;
-        let left = self
-            .take_free_types()
-            .explain("SnapView could not be made the default")?;
-        self.notify();
-        Ok(left)
-    }
-
-    /// Removes everything [`register`](Self::register) and [`make_default`](Self::make_default)
-    /// added and nothing else.
+    /// Removes everything [`register`](Self::register) added and nothing else.
     pub fn unregister(&self) -> Result<(), String> {
         self.remove()
             .explain("The registration of SnapView could not be removed")?;
@@ -131,69 +115,20 @@ impl Registration {
             .set(NAME, CAPABILITIES)
     }
 
-    fn take_free_types(&self) -> WindowsResult<usize> {
-        let mut left = 0;
-        for format in FORMATS {
-            for extension in format.extensions {
-                if let Some(chosen) = self.protected_choice(extension)? {
-                    left += usize::from(chosen != format.prog_id);
-                    continue;
-                }
-                let class = self.create(&class_of(extension))?;
-                let current = class.get("")?.unwrap_or_default();
-                if current != format.prog_id {
-                    self.create(PREVIOUS)?.set(extension, &current)?;
-                    class.set("", format.prog_id)?;
-                }
-            }
-        }
-        Ok(left)
-    }
-
-    /// What the type opens with by a choice that only the user can change. Newer versions of
-    /// Windows keep it in the first of these places and ignore the second.
-    fn protected_choice(&self, extension: &str) -> WindowsResult<Option<String>> {
-        for place in [r"UserChoiceLatest\ProgId", "UserChoice"] {
-            let path = self.path(&format!(r"{CHOICES}\.{extension}\{place}"));
-            if let Some(key) = Key::open_to_read(&path)? {
-                return Ok(Some(key.get("ProgId")?.unwrap_or_default()));
-            }
-        }
-        Ok(None)
-    }
-
-    /// Undoes [`take_free_types`](Self::take_free_types), except where another application has
-    /// become the default since.
-    fn give_back(&self, extension: &str, prog_id: &str) -> WindowsResult<()> {
-        let previous = self.open(PREVIOUS, |key| key.get(extension))?.flatten();
-        self.open(&class_of(extension), |key| {
-            if key.get("")?.as_deref() != Some(prog_id) {
-                return Ok(());
-            }
-            match previous.as_deref() {
-                None | Some("") => key.delete_value(""),
-                Some(previous) => key.set("", previous),
-            }
-        })
-        .map(drop)
-    }
-
     fn remove(&self) -> WindowsResult<()> {
         self.open(REGISTERED_APPLICATIONS, |key| key.delete_value(NAME))?;
         delete_tree(&self.path(CAPABILITIES))?;
+        delete_if_empty(&self.path(APPLICATION_DATA))?;
         for format in FORMATS {
             for extension in format.extensions {
-                self.give_back(extension, format.prog_id)?;
                 // Other applications share these keys. An empty one means nothing to Windows.
                 let list = open_with_list(extension);
                 self.open(&list, |key| key.delete_value(format.prog_id))?;
                 delete_if_empty(&self.path(&list))?;
-                delete_if_empty(&self.path(&class_of(extension)))?;
+                delete_if_empty(&self.path(&format!(r"Software\Classes\.{extension}")))?;
             }
             delete_tree(&self.path(&format!(r"Software\Classes\{}", format.prog_id)))?;
         }
-        delete_tree(&self.path(PREVIOUS))?;
-        delete_if_empty(&self.path(APPLICATION_DATA))?;
         delete_tree(&self.path(APPLICATION))?;
         delete_if_empty(&self.path(APPLICATIONS))
     }
@@ -227,10 +162,6 @@ impl Registration {
 
 fn open_command(exe: &str) -> String {
     format!(r#""{exe}" "%1""#)
-}
-
-fn class_of(extension: &str) -> String {
-    format!(r"Software\Classes\.{extension}")
 }
 
 fn open_with_list(extension: &str) -> String {

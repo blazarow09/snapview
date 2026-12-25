@@ -73,29 +73,25 @@ fn main() -> windows::core::Result<()> {
 }
 
 /// For installing and removing: `--register` offers this exe as an image viewer, `--make-default`
-/// also makes it the default, `--unregister` takes both back. None for anything else, which is a
-/// file to open.
+/// also shows the user where to make it the default, `--unregister` takes the offer back. None for
+/// anything else, which is a file to open.
 fn run_silently(argument: &std::ffi::OsStr) -> Option<Result<(), String>> {
     if argument == "--register" {
         let exe = std::env::current_exe().map_err(|e| e.to_string());
         return Some(exe.and_then(|exe| registration().register(&exe)));
     }
     if argument == "--make-default" {
-        return Some(make_default().map(drop));
+        return Some(choose_default());
     }
     (argument == "--unregister").then(|| registration().unregister())
 }
 
-/// Makes this exe the default for pictures. Opens Settings for the types that Windows lets only the
-/// user change, and returns how many there are.
-pub fn make_default() -> Result<usize, String> {
-    let exe =
-        std::env::current_exe().map_err(|e| format!("SnapView's own file was not found: {e}"))?;
-    let left = registration().make_default(&exe)?;
-    if left > 0 {
-        shell::open_default_apps_settings()?;
-    }
-    Ok(left)
+/// Opens SnapView's page in Settings. Windows lets only the user change what a type opens with.
+pub fn choose_default() -> Result<(), String> {
+    let exe = std::env::current_exe()
+        .map_err(|e| format!("SnapView's own file was not found: {e}"))?;
+    registration().register(&exe)?;
+    shell::open_default_apps_settings()
 }
 
 pub fn registration() -> shell::Registration {

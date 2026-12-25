@@ -26,7 +26,7 @@ You need Windows 11 on a 64-bit PC.
 2. The installer is not signed, so Windows may show "Windows protected your PC". Click "More info", then "Run anyway".
 3. Leave "Open all pictures with SnapView instead of Photos" ticked to replace Photos.
 
-Windows lets only you change the default app of a file type that already has one. The installer takes the types that have none, then opens Windows Settings at SnapView for the rest. Click a type such as `.jpg`, choose SnapView and click "Set default". You can come back to this list with "Set as default viewer" in the "..." menu.
+Windows lets only you change what a file type opens with, so the installer ends by opening Windows Settings at SnapView. Click a type such as `.jpg`, choose SnapView and click "Set default". You can come back to this list with "Set as default viewer" in the "..." menu.
 
 Uninstall it in Settings > Apps > Installed apps.
 
